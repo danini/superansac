@@ -75,7 +75,10 @@ class RANSACCriterion : public AbstractCriterion
             const double log2 = log(1 - q);
 
             if (abs(log2) < std::numeric_limits<double>::epsilon())
+            {
                 iterationNumber_ = std::numeric_limits<size_t>::max();
+                return;
+            }
 
             const double iter = logConfidence / log2;
             iterationNumber_ = static_cast<size_t>(iter) + 1;
