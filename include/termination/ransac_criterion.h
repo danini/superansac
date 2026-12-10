@@ -71,7 +71,21 @@ class RANSACCriterion : public AbstractCriterion
             size_t &iterationNumber_, /// Number of iterations
             bool &immediateTermination_) // Immediate termination flag
         {
-            const double q = pow(static_cast<double>(kScore_.getInlierNumber()) / kData_.rows(), kSampleSize_);
+            // The probability that a sample of kSampleSize_ distinct points is all inliers:
+            // prod_{i < kSampleSize_} (I - i) / (N - i), with I inliers among N points, and 0 if
+            // I < kSampleSize_. The samples are drawn without replacement, so this is smaller
+            // than (I / N)^kSampleSize_, which stops too early when there are few points
+            // (Schönberger, Larsson and Pollefeys, "Fixing the RANSAC Stopping Criterion",
+            // arXiv:2503.07829, 2025).
+            const size_t kInlierNumber = kScore_.getInlierNumber();
+            const size_t kPointNumber = kData_.rows();
+            double q = 0.0;
+            if (kInlierNumber >= kSampleSize_)
+            {
+                q = 1.0;
+                for (size_t i = 0; i < kSampleSize_; ++i)
+                    q *= static_cast<double>(kInlierNumber - i) / static_cast<double>(kPointNumber - i);
+            }
             const double log2 = log(1 - q);
 
             if (abs(log2) < std::numeric_limits<double>::epsilon())
